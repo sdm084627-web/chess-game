@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>شطرنج زيو</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background-color: var(--tg-theme-bg-color, #1a1a1a);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h2 { margin: 10px 0 6px; }
+    #status { margin-bottom: 12px; font-size: 15px; opacity: 0.9; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 11vw);
+      grid-template-rows: repeat(8, 11vw);
+      max-width: 360px;
+      max-height: 360px;
+      border: 3px solid #444;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.5vw;
+      cursor: pointer;
+      user-select: none;
+    }
+    .light { background: #f0d9b5; color: #000; }
+    .dark  { background: #b58863; color: #000; }
+    .selected { outline: 3px solid #00e676; outline-offset: -3px; }
+    button {
+      margin-top: 16px;
+      padding: 10px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #fff);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>♟️ شطرنج</h2>
+  <div id="status">دور الأبيض</div>
+  <div id="board"></div>
+  <button onclick="resetGame()">إعادة اللعب</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const initialBoard = [
+      ["r","n","b","q","k","b","n","r"],
+      ["p","p","p","p","p","p","p","p"],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["P","P","P","P","P","P","P","P"],
+      ["R","N","B","Q","K","B","N","R"]
+    ];
+
+    const pieces = {
+      "K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙",
+      "k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"
+    };
+
+    let board = JSON.parse(JSON.stringify(initialBoard));
+    let selected = null;
+    let turn = "white";
+
+    function isWhite(p) { return p && p === p.toUpperCase(); }
+
+    function render() {
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          sq.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+          if (selected && selected.r === r && selected.c === c) {
+            sq.classList.add("selected");
+          }
+          sq.textContent = pieces[board[r][c]] || "";
+          sq.onclick = () => onSquareClick(r, c);
+          boardEl.appendChild(sq);
+        }
+      }
+      document.getElementById("status").textContent = turn === "white" ? "دور الأبيض" : "دور الأسود";
+    }
+
+    function onSquareClick(r, c) {
+      const p = board[r][c];
+      if (selected) {
+        const fromP = board[selected.r][selected.c];
+        if ((selected.r === r && selected.c === c)) {
+          selected = null;
+        } else if (p && isWhite(p) === isWhite(fromP)) {
+          selected = { r, c };
+        } else {
+          board[r][c] = fromP;
+          board[selected.r][selected.c] = "";
+          selected = null;
+          turn = turn === "white" ? "black" : "white";
+        }
+      } else {
+        if (p && ((turn === "white" && isWhite(p)) || (turn === "black" && !isWhite(p)))) {
+          selected = { r, c };
+        }
+      }
+      render();
+    }
+
+    function resetGame() {
+      board = JSON.parse(JSON.stringify(initialBoard));
+      selected = null;
+      turn = "white";
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
